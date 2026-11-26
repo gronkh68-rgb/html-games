@@ -71,7 +71,7 @@ const RULES=()=>`<ul>
 <li>${T('Versenkst du eine eigene Kugel, bist du weiter dran.','Pot one of your own balls and you shoot again.')}</li>
 <li>${T('<b>Foul:</b> Weiße versenkt, keine Kugel getroffen oder zuerst eine falsche Kugel getroffen. Der Gegner darf die Weiße dann frei hinlegen.','<b>Foul:</b> cue ball potted, no ball hit, or a wrong ball hit first. The opponent may then place the cue ball anywhere.')}</li>
 <li>${T('Sind alle eigenen Kugeln weg, muss die <b>Schwarze 8</b> rein. Wer die 8 zu früh oder mit einem Foul versenkt, verliert.','Once all your balls are gone you must pot the <b>black 8</b>. Potting the 8 early or with a foul loses the game.')}</li>
-<li>${T('Zielen: auf den Tisch tippen oder ziehen. Feinjustieren mit ↺ ↻ oder den Pfeiltasten. Stärke am Regler, Stoßen mit dem Knopf oder der Leertaste.','Aim: tap or drag on the table. Fine-tune with ↺ ↻ or the arrow keys. Set the power with the slider, shoot with the button or space.')}</li></ul>`;
+<li>${T('Zielen: Halte den Queue am hinteren Ende mit dem Finger und ziehe ihn um die Weiße herum. Feinjustieren mit ↺ ↻ oder den Pfeiltasten. Stärke am Regler, Stoßen mit dem Knopf oder der Leertaste.','Aim: hold the back end of the cue with your finger and drag it around the cue ball. Fine-tune with ↺ ↻ or the arrow keys. Set the power with the slider, shoot with the button or space.')}</li></ul>`;
 $('setup').innerHTML=`<h2>🎱 ${T('Billard: 8-Ball','Pool: 8-ball')}</h2>
 <p style="margin:0 0 10px;color:var(--muted)">${T('Pool-Billard für zwei mit echter Kugelphysik. Gegen den Computer oder online.','Pool for two with real ball physics. Against the computer or online.')}</p>
 <div class="row"><label for="lvl">${T('Stärke des Computers','Computer strength')}</label><select id="lvl"><option value="0">${T('Leicht','Easy')}</option><option value="1" selected>${T('Mittel','Medium')}</option><option value="2">${T('Schwer','Hard')}</option></select></div>
@@ -300,14 +300,16 @@ function shoot(){if(!inp||anim)return;const r=inp.res,a={a:aim,p:+$('pow').value
 const toTable=e=>{if(use3d&&window.B3&&B3.ready)return B3.pick(e.clientX,e.clientY)||[-999,-999];const b=cv.getBoundingClientRect();return [((e.clientX-b.left)/b.width*cv.width-OX)/SC,((e.clientY-b.top)/b.height*cv.height-OY)/SC];};
 let dragCue=false,down=false;
 function bindPtr(el){
+// Der Finger hält das hintere Ende (den Griff) des Queues: Die Spitze zeigt von dort zur Weißen und weiter in Stoßrichtung
+function gripAim(x,y,c){if(Math.hypot(x-c[0],y-c[1])>R*1.4)aim=Math.atan2(c[1]-y,c[0]-x);}
 el.addEventListener('pointerdown',e=>{
   if(!inp||!V||anim||e.button>0||(e.pointerType==='touch'&&!e.isPrimary))return;if(el===cv)e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(x){}down=true;const [x,y]=toTable(e),cb=V.balls.find(o=>o.id===0),c=cuePos||[cb.x,cb.y];
-  dragCue=!!V.hand&&Math.hypot(x-c[0],y-c[1])<R*2.4;if(!dragCue)aim=Math.atan2(y-c[1],x-c[0]);
+  dragCue=!!V.hand&&Math.hypot(x-c[0],y-c[1])<R*2.4;if(!dragCue)gripAim(x,y,c);
 });
 el.addEventListener('pointermove',e=>{
   if(!down||!inp||(e.pointerType==='touch'&&!e.isPrimary))return;const [x,y]=toTable(e),cb=V.balls.find(o=>o.id===0),c=cuePos||[cb.x,cb.y];
   if(dragCue){const nx=Math.max(R,Math.min((V.hand==='kitchen'?50:TW)-R*(V.hand==='kitchen'?0:1),x)),ny=Math.max(R,Math.min(TH-R,y));if(free(V.balls,nx,ny,0))cuePos=[nx,ny];}
-  else if(x>-900)aim=Math.atan2(y-c[1],x-c[0]);
+  else if(x>-900)gripAim(x,y,c);
 });
 }
 bindPtr(cv);
