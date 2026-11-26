@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var B3 = window.B3 = { ready: false };
-  var TW = 200, TH = 100, R = 2.6, host, r, scene, cam, ctl, perf, balls = {}, shadows = {}, drops = [], aimLine, ghost, tgtLine, cue, handRing, ray, plane, dirty = true, view = 'iso', lastSig = '', POCK, COL, style = '';
+  var portrait = false, TW = 200, TH = 100, R = 2.6, host, r, scene, cam, ctl, perf, balls = {}, shadows = {}, drops = [], aimLine, ghost, tgtLine, cue, handRing, ray, plane, dirty = true, view = 'iso', lastSig = '', POCK, COL, style = '';
   var feltM, railM, woodM, tableG;
   var X = function (x) { return x - TW / 2; }, Z = function (y) { return y - TH / 2; };
   function ballTex(id) {
@@ -76,11 +76,12 @@
   };
   B3.resize = function () { if (!B3.ready) return; var w = host.clientWidth || 800, h = host.clientHeight || 400; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fit(); dirty = true; };
   function fit() {      // Abstand so wählen, dass der ganze Tisch ins Bild passt (auch hochkant)
-    if (view === 'cue') return; var t = Math.tan(cam.fov * Math.PI / 360), need = Math.max((TH / 2 + 22) / t, (TW / 2 + 22) / (t * cam.aspect));
+    if (view === 'cue') return; var t = Math.tan(cam.fov * Math.PI / 360), rot = portrait && view === 'top', need = rot ? Math.max((TW / 2 + 22) / t, (TH / 2 + 22) / (t * cam.aspect)) : Math.max((TH / 2 + 22) / t, (TW / 2 + 22) / (t * cam.aspect));
     var dir = cam.position.clone().sub(ctl.target).normalize(); cam.position.copy(ctl.target).addScaledVector(dir, need * (view === 'top' ? 1 : 1.24));
   }
+  B3.setPortrait = function (p) { portrait = !!p; if (B3.ready) { cam.up.set(portrait && view === 'top' ? 1 : 0, portrait && view === 'top' ? 0 : 1, 0); fit(); cam.lookAt(ctl.target); ctl.update(); dirty = true; } };
   B3.setView = function (v) {
-    view = v; ctl.target.set(0, 0, 0);
+    view = v; cam.up.set(portrait && v === 'top' ? 1 : 0, portrait && v === 'top' ? 0 : 1, 0); ctl.target.set(0, 0, 0);
     if (v === 'top') cam.position.set(0, 300, .01); else if (v === 'iso') { ctl.target.set(0, 0, 6); cam.position.set(0, 200, 150); }
     fit(); cam.lookAt(ctl.target); ctl.update(); dirty = true;
   };

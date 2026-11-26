@@ -15,6 +15,8 @@
 <script src="../perf3d.js"></script>
 <style>
 .wrap{max-width:1400px}
+body.bportrait #cv{width:auto;max-width:100%;max-height:calc(100vh - 170px);margin:0 auto}
+body.bportrait #stage3{height:min(80vh,calc((100vw - 24px)*1.6));min-height:360px}
 #cv{display:block;width:100%;height:auto;border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
 #stage3{position:relative;width:100%;height:min(68vh,calc((100vw - 24px)*.62));min-height:260px;border-radius:18px;overflow:hidden;background:#15110d;cursor:crosshair}
 #stage3.myturn{box-shadow:0 0 0 3px rgba(255,210,63,.6),0 0 40px rgba(255,210,63,.25)}
@@ -46,7 +48,7 @@
         <div id="hkStatus"></div>
         <canvas id="cv" width="1040" height="560"></canvas>
         <div id="stage3" hidden></div>
-        <div class="views"><button class="btn alt" id="v3d"></button><span id="camBtns" hidden><button class="btn alt" data-view="iso"></button> <button class="btn alt" data-view="top"></button> <button class="btn alt" data-view="cue"></button></span></div>
+        <div class="views"><button class="btn alt" id="v3d"></button><button class="btn alt" id="rot"></button><span id="camBtns" hidden><button class="btn alt" data-view="iso"></button> <button class="btn alt" data-view="top"></button> <button class="btn alt" data-view="cue"></button></span></div>
         <div class="ctl" id="ctl">
           <div class="fine"><button class="btn alt" data-f="-1">↺</button><button class="btn alt" data-f="1">↻</button></div>
           <label for="pow" id="powL"></label><input type="range" id="pow" min="5" max="100" value="55"><span id="powV">55%</span>
@@ -205,6 +207,15 @@ async function main(){
 function startGame(seats,opts){K.reset();anim=null;K.G=setup(seats,opts);K.say(-1,L2('Neues Spiel. '+K.nm(K.G.cur)+' stößt an.','New game. '+K.nm(K.G.cur)+' breaks.'));K.push();K.run(main);}
 // ---------- Anzeige ----------
 const cv=$('cv'),ctx=cv.getContext('2d'),SC=4.7,OX=50,OY=45;
+// Hochkant für Handys: automatisch bei schmalem Hochformat, per Knopf umschaltbar (Auto / Hochkant / Quer)
+let rotMode='auto',PORT=false;try{rotMode=localStorage.getItem('bil-rot')||'auto';}catch(e){}
+function applyRot(){
+  PORT=rotMode==='portrait'||(rotMode==='auto'&&innerWidth<innerHeight&&innerWidth<760);
+  document.body.classList.toggle('bportrait',PORT);const w=PORT?560:1040,h=PORT?1040:560;if(cv.width!==w){cv.width=w;cv.height=h;}
+  if(window.B3&&B3.ready&&B3.setPortrait)B3.setPortrait(PORT);
+  const rb=$('rot');if(rb)rb.textContent='↻ '+({auto:T('Drehung: Auto','Rotation: auto'),portrait:T('Hochkant','Portrait'),landscape:T('Quer','Landscape')}[rotMode]);
+}
+addEventListener('resize',applyRot);addEventListener('orientationchange',applyRot);
 const COL=['#f7f7f2','#f2c20e','#1f4fd8','#d8262c','#6a2aa8','#f07a17','#1d8a3c','#7a1f1f','#111'];
 const isCyber=()=>document.documentElement.getAttribute('data-style')==='cyber';
 const PX=x=>OX+x*SC,PY=y=>OY+y*SC;
@@ -216,7 +227,7 @@ function drawBall(o,x,y){
   if(o.id>8){ctx.fillStyle=c;ctx.fillRect(x-r,y-r*.55,2*r,r*1.1);}
   const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
   ctx.restore();
-  if(o.id){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r*.48,0,7);ctx.fill();ctx.fillStyle='#111';ctx.font='bold '+(r*.72)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.id,x,y+.5);}
+  if(o.id){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r*.48,0,7);ctx.fill();ctx.fillStyle='#111';ctx.font='bold '+(r*.72)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';if(PORT){ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);ctx.fillText(o.id,0,.5);ctx.restore();}else ctx.fillText(o.id,x,y+.5);}
 }
 function rayHit(balls,ox,oy,a){      // erste Berührung der Weißen auf der Ziellinie (Kugel oder Bande)
   const dx=Math.cos(a),dy=Math.sin(a);let bt=1e9,hit=null;
@@ -225,8 +236,8 @@ function rayHit(balls,ox,oy,a){      // erste Berührung der Weißen auf der Zie
   if(tw<bt)return {t:tw,hit:null};return {t:bt,hit};
 }
 function draw(){
-  const cy=isCyber(),W=cv.width,H=cv.height;
-  ctx.clearRect(0,0,W,H);
+  const cy=isCyber(),W=1040,H=560;      // Zeichnung immer im Querformat, bei Hochkant wird der ganze Rahmen um 90° gedreht
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);if(PORT)ctx.setTransform(0,1,-1,0,560,0);
   ctx.fillStyle=cy?'#0a0d18':'#5a3418';rr(4,4,W-8,H-8,26);ctx.fill();
   if(cy){ctx.strokeStyle='#00f0ff';ctx.lineWidth=2;ctx.shadowColor='#00f0ff';ctx.shadowBlur=12;rr(4,4,W-8,H-8,26);ctx.stroke();ctx.shadowBlur=0;}
   const g=ctx.createRadialGradient(W/2,H/2,60,W/2,H/2,W*.6);g.addColorStop(0,cy?'#0c3a40':'#1f8a55');g.addColorStop(1,cy?'#051a22':'#0f5a36');ctx.fillStyle=g;ctx.fillRect(PX(0)-6,PY(0)-6,TW*SC+12,TH*SC+12);
@@ -269,9 +280,10 @@ async function set3d(on){
   }
   use3d=on;try{localStorage.setItem('bil-3d',on?'1':'0');}catch(e){}
   $('stage3').hidden=!on;cv.hidden=on;$('camBtns').hidden=!on;$('v3d').textContent=on?T('2D-Ansicht','2D view'):T('🧊 3D-Ansicht','🧊 3D view');
-  if(on){B3.resize();syncViewBtns();}
+  if(on){B3.setPortrait&&B3.setPortrait(PORT);B3.resize();syncViewBtns();}
 }
 function syncViewBtns(){document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',window.B3&&B3.view()===b.dataset.view));}
+$('rot').onclick=()=>{rotMode={auto:'portrait',portrait:'landscape',landscape:'auto'}[rotMode];try{localStorage.setItem('bil-rot',rotMode);}catch(e){}applyRot();};applyRot();
 $('v3d').onclick=()=>set3d(!use3d);$('v3d').textContent=T('🧊 3D-Ansicht','🧊 3D view');
 document.querySelectorAll('[data-view]').forEach(b=>{b.textContent={iso:T('Schräg','Angled'),top:T('Von oben','Top'),cue:T('Queue-Sicht','Cue view')}[b.dataset.view];b.onclick=()=>{if(window.B3&&B3.ready){B3.setView(b.dataset.view);syncViewBtns();}};});
 requestAnimationFrame(frame);
@@ -297,7 +309,7 @@ function render(v,prev){
 // ---------- Eingabe ----------
 function ui(spec){return new Promise(res=>{if(spec.k==='turn'){inp={res};cuePos=null;hintTxt='';const cb=V&&V.balls.find(o=>o.id===0);if(cb){if(V.hand)cuePos=[cb.x>-10?cb.x:50,cb.y>-10?cb.y:50];const tg=V.balls.filter(o=>o.id!==0).sort((a,b)=>Math.hypot(a.x-cb.x,a.y-cb.y)-Math.hypot(b.x-cb.x,b.y-cb.y))[0];if(tg)aim=Math.atan2(tg.y-(cuePos?cuePos[1]:cb.y),tg.x-(cuePos?cuePos[0]:cb.x));}K.apply();}else res(null);});}
 function shoot(){if(!inp||anim)return;const r=inp.res,a={a:aim,p:+$('pow').value/100};if(cuePos&&V.hand)a.c=[cuePos[0],cuePos[1]];inp=null;hintTxt='';K.apply();r(a);}
-const toTable=e=>{if(use3d&&window.B3&&B3.ready)return B3.pick(e.clientX,e.clientY)||[-999,-999];const b=cv.getBoundingClientRect();return [((e.clientX-b.left)/b.width*cv.width-OX)/SC,((e.clientY-b.top)/b.height*cv.height-OY)/SC];};
+const toTable=e=>{if(use3d&&window.B3&&B3.ready)return B3.pick(e.clientX,e.clientY)||[-999,-999];const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*cv.width,py=(e.clientY-b.top)/b.height*cv.height,X=PORT?py:px,Y=PORT?560-px:py;return [(X-OX)/SC,(Y-OY)/SC];};
 let dragCue=false,down=false;
 function bindPtr(el){
 // Der Finger hält das hintere Ende (den Griff) des Queues: Die Spitze zeigt von dort zur Weißen und weiter in Stoßrichtung
