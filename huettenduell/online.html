@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Hüttenduell online</title>
 <link rel="stylesheet" href="../common.css">
-<link rel="stylesheet" href="hd.css">
 <script src="../theme.js"></script>
+<script src="hd-art.js"></script>
+<link rel="stylesheet" href="hd.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"><\/script>')</script>
 <script src="../net-config.js"></script>
@@ -186,7 +187,10 @@ function startGame(seats, opts) {
 const costHtml = c => { let s = ''; for (let i = 0; i < (c.cost.b || 0); i++) s += '🩸'; if (c.cost.o) s += (s ? '<br>' : '') + '🦴' + (c.cost.o > 1 ? '×' + c.cost.o : ''); return s; };
 function cardEl(c, cls) {
   const d = document.createElement('div'); d.className = 'card ' + (cls || '') + (c.sub ? ' sub' : ''); d.dataset.uid = c.uid;
-  d.innerHTML = '<div class="nm">' + esc(c.n) + '</div><div class="cost">' + costHtml(c) + '</div><div class="art">' + c.art + '</div><div class="atk">' + c.atk + '</div><div class="hp' + (c.hp < c.max ? ' dmg' : '') + '">' + c.hp + '</div><div class="sg">' + c.sig.map(s => HD.SIG[s][1]).join('') + (c.lives > 1 ? '×' + c.lives : '') + '</div>';
+  const src = 'art/' + c.id + '.png';
+  const fall = window.HDART ? HDART.art(c) : c.art;
+  const artInner = '<img class="hart" src="' + src + '" alt="" draggable="false" onerror="this.parentElement.innerHTML=this.dataset.fb;this.remove()" data-fb=\'' + fall.replace(/'/g, '&#39;') + '\'>';
+  d.innerHTML = '<div class="nm">' + esc(c.n) + '</div><div class="cost">' + costHtml(c) + '</div><div class="art">' + artInner + '</div><div class="atk">' + c.atk + '</div><div class="hp' + (c.hp < c.max ? ' dmg' : '') + '">' + c.hp + '</div><div class="sg">' + c.sig.map(s => HD.SIG[s][1]).join('') + (c.lives > 1 ? '×' + c.lives : '') + '</div>';
   return d;
 }
 function slotEl(row, l, c, cls) { const s = document.createElement('div'); s.className = 'slot'; s.dataset.l = l; s.dataset.row = row; if (c) s.appendChild(cardEl(c, cls)); return s; }
