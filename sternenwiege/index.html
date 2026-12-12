@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Sternenwiege</title>
+<link rel="stylesheet" href="../common.css">
+<script src="../theme.js"></script>
+<style>
+html,body{overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;touch-action:manipulation;background:#050816}
+.wrap{max-width:none;padding:8px 10px 6px}
+.top{margin-bottom:6px}
+#setup{max-width:760px;margin:0 auto}
+#setup label.lb{display:block;margin:10px 0 4px;color:var(--muted);font-size:.85rem}
+#setup select,#setup input{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--border);background:var(--bg);color:var(--text)}
+#game{display:none}body.play #game{display:block}body.play #setup{display:none}
+#stage{position:relative;height:calc(100vh - 92px);height:calc(100dvh - 92px);min-height:520px;border-radius:16px;overflow:hidden;border:1px solid #34408f;background:radial-gradient(1100px 800px at 50% 45%,#10184a,#03050f 70%)}
+#cv3{position:absolute;inset:0}#cv3 canvas{display:block;width:100%;height:100%}
+.hud,.modal,.tag{text-transform:none;letter-spacing:normal;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+.hud{position:absolute;z-index:5;font-size:.86rem;color:#e8f1ff}
+.hud *,.modal *{text-transform:none}.box h3,.ep b,.ep span,.ep small{text-transform:uppercase}
+.box{background:rgba(10,14,48,.84);border:1px solid #34408f;border-top:3px solid #ffd77a;border-radius:12px;padding:9px 11px;backdrop-filter:blur(3px)}
+.box h3{margin:0 0 6px;font:700 .72rem ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#ffd77a;text-transform:uppercase}
+#tl{left:10px;right:10px;top:8px;display:flex;gap:6px}
+.ep{flex:1;padding:5px 8px;border-radius:9px;border:1px solid #34408f;background:rgba(10,14,48,.72);opacity:.55;min-width:0}.ep b{color:#ffd77a;font:900 .8rem monospace}.ep span{display:block;font-weight:700;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ep small{color:#9fb0c0;font-size:.66rem}
+.ep.cur{opacity:1;border-color:#ffd77a;box-shadow:0 0 14px -4px #ffd77a;background:rgba(60,40,10,.65)}.ep.done{opacity:.8;border-color:#2a6a4a}
+#evb{left:10px;right:10px;top:64px;display:flex;gap:8px;align-items:center;justify-content:center;pointer-events:none}
+#evb .pill{max-width:78%;pointer-events:auto;background:rgba(10,14,48,.86);border:1px solid #ff9a5a;border-radius:999px;padding:5px 14px;font-size:.82rem}
+#left{left:10px;top:118px;width:236px;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 270px);overflow:auto}
+#right{right:10px;top:118px;width:260px;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 290px);overflow:auto}
+.bar{height:9px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 0 6px}.bar i{display:block;height:100%;border-radius:6px;transition:width .4s}
+.m{display:flex;justify-content:space-between;font-size:.8rem}
+.tokens{display:flex;gap:6px;flex-wrap:wrap}.tk{padding:2px 8px;border-radius:999px;border:1px solid #34408f;background:rgba(0,0,0,.3);font-size:.8rem}.tk b{color:#ffd77a}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ab{font:inherit;font-size:.78rem;color:#e8f1ff;background:rgba(255,255,255,.07);border:1px solid #34408f;border-radius:9px;padding:5px 6px;cursor:pointer;text-align:left;line-height:1.15}
+.ab small{display:block;color:#9fb0c0;font-size:.66rem}.ab:disabled{opacity:.38;cursor:default}.ab:not(:disabled):hover{border-color:#ffd77a;background:rgba(255,215,122,.1)}
+.ab.main{background:#ffd77a;color:#10131a;border-color:#ffd77a;font-weight:800}.ab.main small{color:#5a4a1a}
+.pl{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:9px;border:2px solid transparent;cursor:pointer}.pl.me{border-color:#ffd77a}.pl.turn{background:rgba(255,215,122,.13)}.pl b{font-size:1.05rem}.pl small{display:block;color:#9fb0c0;font-size:.68rem}
+#log{font-size:.72rem;color:#b8c4d0;line-height:1.35;max-height:130px;overflow:auto}
+#hand{left:260px;right:274px;bottom:8px;display:flex;gap:8px;justify-content:center;align-items:flex-end}
+.c{width:118px;height:150px;border-radius:11px;border:2px solid var(--g,#ffd77a);background:linear-gradient(170deg,rgba(255,255,255,.14),rgba(10,14,48,.9));padding:6px;display:flex;flex-direction:column;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.5);transition:transform .15s}
+.c:hover{transform:translateY(-8px)}.c.sel{transform:translateY(-14px);box-shadow:0 0 18px var(--g)}.c.off{opacity:.45;cursor:default}.c.off:hover{transform:none}
+.c .n{font:800 .78rem 'Segoe UI';line-height:1.1}.c .a{flex:1;display:grid;place-items:center;font-size:2.1rem}.c .d{font-size:.6rem;line-height:1.2;color:#cfe0f0;min-height:42px}.c .e{font-size:.66rem;color:var(--g)}
+.tag{position:absolute;z-index:4;transform:translate(-50%,0);padding:3px 9px;border-radius:999px;background:rgba(5,8,22,.86);border:2px solid var(--pc,#fff);font-size:.78rem;white-space:nowrap;cursor:pointer}.tag b{color:var(--pc)}.tag .li{margin-left:4px}
+.tag.tgt{box-shadow:0 0 14px var(--pc);animation:pu .8s infinite alternate}@keyframes pu{to{transform:translate(-50%,0) scale(1.1)}}
+#tip{left:50%;transform:translateX(-50%);bottom:172px;padding:6px 14px;border-radius:999px;background:rgba(10,14,48,.9);border:1px solid #ffd77a;font-size:.84rem;pointer-events:none;opacity:0;transition:opacity .25s}#tip.on{opacity:1}
+.modal{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(3,5,15,.72);padding:12px}.modal.show{display:grid}
+.mbox{background:#0c1240;border:1px solid #34408f;border-top:3px solid #ffd77a;border-radius:16px;padding:16px 18px;max-width:min(94vw,640px);max-height:88%;overflow:auto;color:#e8f1ff}
+.mbox h2{margin:0 0 6px;font-size:1.2rem}.mbox p{margin:0 0 10px;color:#b8c4d0;font-size:.88rem;line-height:1.4}
+.sp{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.05);margin-bottom:6px;font-size:.82rem}.sp .ic{font-size:1.5rem}.sp small{display:block;color:#9fb0c0}.sp .ok{color:#7dff9a}.sp .no{color:#ff8a8a}.sp.dis{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bt{font:inherit;font-weight:800;padding:9px 14px;border-radius:10px;background:#ffd77a;color:#10131a;border:0;cursor:pointer}.bt.alt{background:transparent;border:1px solid #34408f;color:#e8f1ff}
+.dl{display:flex;justify-content:space-between;font-size:.8rem;padding:2px 0}.dl .up{color:#7dff9a}.dl .dn{color:#ff8a8a}
+.tkp{display:flex;gap:10px;margin:10px 0}.tkp button{font:inherit;font-size:1.3rem;font-weight:900;padding:12px 18px;border-radius:12px;border:2px solid #34408f;background:rgba(255,255,255,.06);color:#e8f1ff;cursor:pointer}.tkp button.on{border-color:#ffd77a;background:rgba(255,215,122,.18)}
+@media (max-width:980px){#left{width:178px;font-size:.78rem}#right{display:none}#hand{left:196px;right:8px}.c{width:100px;height:136px}.c .d{display:none}#evb{top:62px}}
+@media (max-width:640px){#left{top:100px;width:150px}.acts{grid-template-columns:1fr}.ab small{display:none}#hand{left:8px;right:8px;bottom:6px}.c{width:88px;height:112px}.c .a{font-size:1.5rem}#left{max-height:calc(100% - 230px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../">← Spiele</a><h1 style="font-size:1.4rem">Sternenwiege</h1></div>
+  <div id="setup" class="panel">
+    <h2>🌍 Sternenwiege</h2>
+    <p style="color:var(--muted);margin:0 0 8px">Alle teilen sich ein Sonnensystem. Jeder startet mit einem kahlen Planeten, füllt ihn mit Wasser, Atmosphäre und Boden und lässt Leben darauf gedeihen. Jede Runde ist eine Epoche, also viele Millionen Jahre. Naturgewalten wie Vulkane, Kometen und Eiszeiten bedrohen das Leben. Wer am Ende die vielfältigste Lebenswelt hat, gewinnt.</p>
+    <label class="lb" for="nopp">Computergegner</label><select id="nopp"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+    <label class="lb" for="lvl">Schwierigkeit</label><select id="lvl"><option value="0">Entspannt</option><option value="1" selected>Normal</option><option value="2">Hart</option></select>
+    <div class="row"><button class="bt" id="go">Spiel starten</button><button class="bt alt" id="rulesBtn">Regeln</button></div>
+  </div>
+  <div id="game">
+    <div id="stage">
+      <div id="cv3"></div>
+      <div id="tags"></div>
+      <div class="hud" id="tl"></div>
+      <div class="hud" id="evb"></div>
+      <div class="hud" id="left"></div>
+      <div class="hud" id="right"></div>
+      <div class="hud" id="hand"></div>
+      <div class="hud" id="tip"></div>
+      <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+    </div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="bot.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), FASTQ = /[?&]fast/.test(location.search), sleep = ms => new Promise(r => setTimeout(r, FASTQ ? 5 : ms));
+const SPECIES = SW.SPECIES, CARDS = SW.CARDS, EV = SW.EVENTS;
+const PCOL = ['#ffd77a', '#ff9ee8', '#7fe3ff', '#9be37a'], LEVELS = [{ noise: .9, aggr: .2 }, { noise: .35, aggr: .5 }, { noise: .1, aggr: .9 }];
+const TOKC = { H: '#9fd8ff', C: '#b0b0b0', O: '#7dffb0', N: '#d9a0ff' };
+let G = null, busy = false, mode = null, sel = 0, lvl = 1, THREE_OK = false, S3 = null, humanResolve = null, onBot = false;
+const HUM = 0, FAST = /[?&]fast/.test(location.search);
+
+// ---------- Regeln ----------
+const RULES = '<p><b>Ziel:</b> Am Ende die vielfältigste Lebenswelt haben. Punkte: Arten (je nach Art 1 bis 7), +3 je verschiedene Lebensgruppe, +5 für eine komplette Nahrungskette (Erzeuger, Verbraucher, Zersetzer), +1 je ausgestorbener Art (Fossilien, höchstens 3).</p>' +
+  '<p><b>Ablauf:</b> 6 Epochen. In jeder Epoche hat jeder 5 Aktionen. Danach springt die Zeit weiter: Die Naturgewalt der Epoche (oben angezeigt, die nächste ist schon sichtbar) trifft alle Planeten, Temperatur und Atmosphäre pendeln sich ein, das Leben wirkt auf den Planeten, und Arten, deren Lebensraum nicht mehr passt, sterben aus.</p>' +
+  '<p><b>Aktionen:</b> Sonnenernte (2 von 3 gezogenen Rohstoffen und 1 Energie), Wasser bilden (2 H + 1 O → +2 Wasser), Atmosphäre (C + O oder 2 N → +2), Boden (C + H, braucht Wasser 2 → +2), Biomolekül (C + N + H → +2 Bio), Leben säen (Anforderungen und Biomoleküle nötig) oder eine Karte spielen. Jede Epoche bekommst du zusätzlich Rohstoffe und Energie.</p>' +
+  '<p><b>Karten:</b> Eiskomet (+3 Wasser), Vulkan (Wärme, Atmosphäre, Boden), Magnetfeld (Schild gegen Einschläge und Sonnenstürme), Mond (Gezeiten: +1 Boden pro Epoche, ruhigeres Klima), Gewitter (Biomolekül), Wolkenbruch, Gletscher, Sonnenwind lenken und Asteroidenhagel gegen Mitspieler. Das Jupiter-Schild wird automatisch eingesetzt, wenn ein Einschlag deinen Planeten trifft.</p>' +
+  '<p><b>Bahnen:</b> Innen warm mit mehr Energie, Mitte ausgewogen, außen kalt aber wasserreich.</p>';
+
+// ---------- 3D-Szene ----------
+const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
+function hashN(x, y, s) { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); }
+function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const a = hashN(xi, yi, s), b = hashN(xi + 1, yi, s), c = hashN(xi, yi + 1, s), d = hashN(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, s) { return vnoise(x, y, s) * .5 + vnoise(x * 2, y * 2, s) * .27 + vnoise(x * 4, y * 4, s) * .15 + vnoise(x * 8, y * 8, s) * .08; }
+const ROCK = [[168, 98, 58], [138, 125, 106], [150, 160, 184]];
+function planetTexture(P, idx) {
+  const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  const wcov = P.w / 10 * .82, veg = Math.min(1, P.life.filter(id => SPECIES[id].g === 'pflanze' || id === 'pilz').length / 3 + P.b / 14), alg = SW.has(P, 'algen') ? .5 : 0, ice = P.t <= 3 ? (4 - P.t) / 4 : 0, rock = ROCK[P.orbit], hot = P.t >= 8;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const lat = Math.abs(y / H - .5) * 2, n = fbm(x / 26, y / 26, idx * 13 + 2) , o = (y * W + x) * 4; let r, gg, b;
+    if (n < wcov * .78) { const dep = Math.max(0, 1 - n / (wcov * .78)); r = 20 + (1 - dep) * 50; gg = 70 + (1 - dep) * 90 + alg * 40; b = 150 + (1 - dep) * 60 - alg * 40; if (alg && n > wcov * .5) { gg += 25; } }
+    else { const m = fbm(x / 12, y / 12, idx * 7 + 5); r = rock[0] * (.7 + m * .5); gg = rock[1] * (.7 + m * .5); b = rock[2] * (.7 + m * .5); if (hot) { r *= 1.15; gg *= .9; b *= .8; } if (veg > .02 && m > .3 - veg * .35 && P.w >= 2) { const k = Math.min(1, veg * 1.2); r = r * (1 - k) + 50 * k; gg = gg * (1 - k) + 150 * k; b = b * (1 - k) + 60 * k; } }
+    if (lat > 1 - ice * .55 - (n * .05)) { r = r * .2 + 235 * .8; gg = gg * .2 + 240 * .8; b = b * .2 + 250 * .8; }
+    d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+}
+function cloudTexture() {
+  const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = fbm(x / 20, y / 14, 99), a = Math.max(0, (n - .42) * 3.2), o = (y * W + x) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.min(255, a * 255); }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+}
+function glowTex(col) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, col); gr.addColorStop(.4, col.replace(/[\d.]+\)$/, '.28)')); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); }
+function emojiSprite(e, size) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 48, 54); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); s.scale.set(size, size, 1); return s; }
+const RAD = [5.4, 8.6, 11.8];
+function init3d() {
+  const host = $('cv3'), r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); host.innerHTML = ''; host.appendChild(r.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .1, 400); cam.position.set(0, 19, 25);
+  scene.add(new THREE.AmbientLight(0x30406a, .8)); const sunL = new THREE.PointLight(0xfff0c0, 2.6, 120, 1.2); scene.add(sunL);
+  const ctl = new THREE.OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.minDistance = 10; ctl.maxDistance = 50; ctl.maxPolarAngle = Math.PI * .48; ctl.enablePan = false;
+  // Sterne
+  const sp = new Float32Array(1500 * 3); for (let i = 0; i < 1500; i++) { const a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), d = 120 + Math.random() * 60; sp[i * 3] = d * Math.sin(b) * Math.cos(a); sp[i * 3 + 1] = d * Math.cos(b); sp[i * 3 + 2] = d * Math.sin(b) * Math.sin(a); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: .55, sizeAttenuation: false, transparent: true, opacity: .8 })));
+  // Sonne
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(2, 40, 28), new THREE.MeshBasicMaterial({ color: 0xffd25a })); scene.add(sun);
+  const sg1 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,190,80,.9)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sg1.scale.set(14, 14, 1); scene.add(sg1);
+  const sg2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,120,40,.55)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sg2.scale.set(26, 26, 1); scene.add(sg2);
+  // Bahnen + Lebenszone
+  [['#ff7a3d', 0], ['#4ade80', 1], ['#7fd6ff', 2]].forEach(o => { const pts = []; for (let i = 0; i <= 128; i++) { const a = i / 128 * 6.283; pts.push(new THREE.Vector3(Math.cos(a) * RAD[o[1]], 0, Math.sin(a) * RAD[o[1]])); } const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: o[0], transparent: true, opacity: .45 })); scene.add(l); });
+  const zone = new THREE.Mesh(new THREE.RingGeometry(7.4, 9.8, 96), new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: .06, side: THREE.DoubleSide })); zone.rotation.x = -Math.PI / 2; scene.add(zone);
+  S3 = { host, r, scene, cam, ctl, sun, sg1, sg2, sunL, pl: [], anims: [], t0: performance.now(), tagsEl: $('tags') };
+  S3.resize = () => { const w = host.clientWidth, h = host.clientHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, Math.round(h * .12), w, h); cam.updateProjectionMatrix(); }; S3.resize(); addEventListener('resize', S3.resize);
+  loop();
+}
+function buildPlanets() {
+  S3.pl.forEach(o => S3.scene.remove(o.grp)); S3.pl = []; $('tags').innerHTML = '';
+  G.planets.forEach((P, i) => {
+    const grp = new THREE.Group(), R = .95, body = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ roughness: .85, metalness: 0 })); grp.add(body);
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 32, 22), new THREE.MeshStandardMaterial({ map: cloudTexture(), transparent: true, depthWrite: false, roughness: 1, opacity: 0 })); grp.add(cloud);
+    const atmo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(120,190,255,.9)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); atmo.scale.set(R * 3.6, R * 3.6, 1); grp.add(atmo);
+    const shield = new THREE.Mesh(new THREE.SphereGeometry(R * 1.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0x7fd6ff, transparent: true, opacity: 0, wireframe: true })); grp.add(shield);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(R * 1.55, R * 1.7, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(PCOL[i]), transparent: true, opacity: .85, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; grp.add(ring);
+    const moonG = new THREE.Group(), moon = new THREE.Mesh(new THREE.SphereGeometry(.26, 16, 12), new THREE.MeshStandardMaterial({ color: 0xcfd6e6, roughness: 1 })); moon.position.set(R * 2.1, 0, 0); moonG.add(moon); moonG.visible = false; grp.add(moonG);
+    S3.scene.add(grp);
+    const tag = document.createElement('div'); tag.className = 'tag'; tag.style.setProperty('--pc', PCOL[i]); tag.dataset.i = i; $('tags').appendChild(tag);
+    S3.pl.push({ grp, body, cloud, atmo, shield, moonG, key: '', ang: i * (6.283 / G.planets.length) + (G.planets[i].orbit * 1.3), tag });
+  });
+  updatePlanets(true);
+}
+function updatePlanets(force) {
+  G.planets.forEach((P, i) => {
+    const o = S3.pl[i], key = [P.w, P.a, P.t, P.b, P.life.join(), P.orbit].join('|');
+    if (force || o.key !== key) { o.key = key; if (o.body.material.map) o.body.material.map.dispose(); o.body.material.map = planetTexture(P, i); o.body.material.needsUpdate = true; }
+    o.cloud.material.opacity = Math.min(.85, P.a / 10 * .95); o.atmo.material.opacity = Math.min(.9, P.a / 10 * 1.0 + (P.shield ? .1 : 0));
+    o.atmo.material.map = o.atmo.material.map; o.shield.material.opacity = P.shield ? .12 + P.shield * .1 : 0; o.moonG.visible = P.moon;
+    o.tag.innerHTML = '<b>' + (i === HUM ? 'Du' : P.who) + '</b> · ' + P.name + '<span class="li">' + P.life.map(id => SPECIES[id].ic).join('') + '</span>';
+  });
+}
+function loop() {
+  if (!S3) return; requestAnimationFrame(loop);
+  const t = (performance.now() - S3.t0) / 1000, dt = .016;
+  S3.sun.rotation.y = t * .1; const pulse = 1 + Math.sin(t * 2) * .02 + (G ? (G.sun - 2) * .06 : 0); S3.sg1.scale.set(14 * pulse, 14 * pulse, 1);
+  S3.pl.forEach((o, i) => {
+    const P = G.planets[i], R = RAD[P.orbit]; o.ang += .06 / Math.pow(R / 5.4, 1.5) * dt * 6; o.grp.position.set(Math.cos(o.ang) * R, 0, Math.sin(o.ang) * R);
+    o.body.rotation.y += dt * .15; o.cloud.rotation.y += dt * .2; o.shield.rotation.y -= dt * .3; o.moonG.rotation.y += dt * 1.1;
+    const v = o.grp.position.clone().project(S3.cam), w = S3.host.clientWidth, h = S3.host.clientHeight; o.tag.style.left = ((v.x + 1) / 2 * w) + 'px'; o.tag.style.top = (((1 - v.y) / 2 * h) + 26) + 'px'; o.tag.style.display = v.z < 1 ? '' : 'none';
+  });
+  for (let i = S3.anims.length - 1; i >= 0; i--) { const a = S3.anims[i]; a.t += dt; const k = Math.min(1, a.t / a.dur); a.step(k); if (k >= 1) { S3.anims.splice(i, 1); a.done && a.done(); } }
+  S3.ctl.update(); S3.r.render(S3.scene, S3.cam);
+}
+function anim(dur, step) { return new Promise(res => S3.anims.push({ t: 0, dur: FASTQ ? .03 : dur, step, done: res })); }
+async function flyComet(to, emoji, col) {
+  const sp = emojiSprite(emoji, 2.2); S3.scene.add(sp); const dest = S3.pl[to].grp.position, from = dest.clone().add(new THREE.Vector3(-26, 12, -18));
+  await anim(1.3, k => { sp.position.lerpVectors(from, dest, k * k * (3 - 2 * k) * .15 + k * .85); sp.material.opacity = 1; });
+  S3.scene.remove(sp); await flash(to, col || '#ffd2a0');
+}
+async function flash(i, col) {
+  const o = S3.pl[i], m = o.atmo.material, old = m.color.clone(), oop = m.opacity; m.color.set(col);
+  await anim(.8, k => { m.opacity = Math.max(oop, 1 - Math.abs(k - .35) * 1.4); }); m.color.copy(old); m.opacity = oop;
+}
+
+// ---------- Oberfläche ----------
+const bar = (v, col, max) => '<div class="bar"><i style="width:' + (v / (max || 10) * 100) + '%;background:' + col + '"></i></div>';
+function hudLeft() {
+  const P = G.planets[sel], mine = sel === HUM, you = mine ? 'Dein Planet' : P.who + ' · ' + P.name;
+  const tk = Object.keys(SW.TOK).map(k => '<span class="tk" style="border-color:' + TOKC[k] + '">' + k + ' <b>' + P.tok[k] + '</b></span>').join('') + '<span class="tk">⚡ <b>' + P.E + '</b></span><span class="tk">🧬 <b>' + P.bio + '</b></span>';
+  let h = '<div class="box"><h3>' + you + ' · ' + SW.ORBIT[P.orbit][0] + '</h3>' +
+    '<div class="m"><span>🌡 Wärme</span><b>' + P.t + '</b></div>' + bar(P.t, 'linear-gradient(90deg,#7fd6ff,#4ade80,#ff9a5a)') + '<div class="m"><span>💧 Wasser</span><b>' + P.w + '</b></div>' + bar(P.w, '#4aa8ff') +
+    '<div class="m"><span>🌫 Atmosphäre</span><b>' + P.a + '</b></div>' + bar(P.a, '#b6e3a8') + '<div class="m"><span>🌱 Boden</span><b>' + P.b + '</b></div>' + bar(P.b, '#7fd04a') +
+    '<div class="m"><span>🧲 Schild ' + P.shield + '/2</span><span>' + (P.moon ? '🌙 Mond' : 'kein Mond') + '</span></div><div class="tokens" style="margin-top:6px">' + tk + '</div></div>';
+  if (mine) {
+    const L = G.turn === HUM && !busy ? SW.actions(G, HUM) : [], has = t => L.find(a => a.t === t), act = (t, ic, n, sm) => '<button class="ab" data-a="' + t + '"' + (has(t) ? '' : ' disabled') + '>' + ic + ' ' + n + '<small>' + sm + '</small></button>';
+    h += '<div class="box"><h3>Aktionen · ' + G.left[HUM] + ' übrig</h3><div class="acts">' + act('harvest', '☀️', 'Sonnenernte', '2 Rohstoffe + ⚡') + act('water', '💧', 'Wasser', '2H+O → +2') + act('gas', '🌫', 'Atmosphäre', 'C+O oder 2N → +2') + act('soil', '🌱', 'Boden', 'C+H → +2 (Wasser ≥ 2)') + act('bio', '🧬', 'Biomolekül', 'C+N+H → +2') +
+      '<button class="ab main" data-a="seed"' + (L.some(a => a.t === 'seed') ? '' : ' disabled') + '>🦠 Leben säen<small>Arten ansehen</small></button><button class="ab" data-a="species">📖 Arten<small>Anforderungen</small></button><button class="ab" data-a="pass"' + (G.turn === HUM && !busy ? '' : ' disabled') + '>⏭ Passen<small>Epoche beenden</small></button></div></div>';
+  }
+  $('left').innerHTML = h;
+}
+function hudRight() {
+  const order = G.planets.map((P, i) => ({ i, s: SW.score(G, i) }));
+  let h = '<div class="box"><h3>Artenvielfalt</h3>' + order.map(o => { const P = G.planets[o.i]; return '<div class="pl' + (o.i === HUM ? ' me' : '') + (G.turn === o.i && !G.over ? ' turn' : '') + '" data-pl="' + o.i + '"><span><span style="color:' + PCOL[o.i] + '">●</span> ' + (o.i === HUM ? 'Du' : P.who) + '<small>' + (P.life.map(id => SPECIES[id].ic).join(' ') || 'noch kein Leben') + '</small></span><b>' + o.s.total + '</b></div>'; }).join('') + '</div>';
+  h += '<div class="box"><h3>Protokoll</h3><div id="log">' + G.log.slice(0, 14).map(l => '<div>' + l + '</div>').join('') + '</div></div>';
+  $('right').innerHTML = h;
+}
+function hudTop() {
+  $('tl').innerHTML = SW.EPOCH_NAMES.map((e, i) => '<div class="ep' + (i + 1 === G.epoch ? ' cur' : i + 1 < G.epoch ? ' done' : '') + '"><b>' + (i + 1) + '</b><span>' + e[0] + '</span><small>' + e[1] + '</small></div>').join('');
+  const ev = EV[G.ev], nx = G.evq[G.epoch];
+  $('evb').innerHTML = '<span class="pill">' + ev.ic + ' <b>' + ev.n + '</b> trifft am Epochenende: ' + ev.d + '</span>' + (nx ? '<span class="pill" style="border-color:#34408f;opacity:.85">danach: ' + EV[nx].ic + ' ' + EV[nx].n + '</span>' : '');
+}
+function hudHand() {
+  const hand = G.hands[HUM], can = G.turn === HUM && !busy && !G.over;
+  $('hand').innerHTML = hand.map((id, hi) => { const c = CARDS[id], playable = can && c.tg !== 'react' && G.planets[HUM].E >= c.E && SW.actions(G, HUM).some(a => a.t === 'card' && a.hi === hi), col = c.tg === 'other' ? '#ff7a8a' : c.tg === 'react' ? '#7fd6ff' : '#4ade80';
+    return '<div class="c' + (mode && mode.hi === hi ? ' sel' : '') + (playable ? '' : ' off') + '" style="--g:' + col + '" data-hi="' + hi + '"><div class="n">' + c.n + '</div><div class="a">' + c.ic + '</div><div class="d">' + c.d + '</div><div class="e">' + (c.E ? '⚡ ' + c.E : 'frei') + (c.tg === 'react' ? ' · automatisch' : '') + '</div></div>'; }).join('');
+}
+function renderAll() { if (!G) return; hudTop(); hudLeft(); hudRight(); hudHand(); updatePlanets(); $('tags').querySelectorAll('.tag').forEach(t => t.classList.toggle('tgt', !!(mode && mode.need === 'planet' && validTarget(+t.dataset.i)))); }
+function tip(t, ms) { const e = $('tip'); e.textContent = t || ''; e.classList.toggle('on', !!t); clearTimeout(tip.t); if (t && ms) tip.t = setTimeout(() => e.classList.remove('on'), ms); }
+function modal(html) { $('mbox').innerHTML = html; $('modal').classList.add('show'); }
+function closeModal() { $('modal').classList.remove('show'); }
+
+// ---------- Eingabe ----------
+function validTarget(i) { if (!mode) return false; return SW.actions(G, HUM).some(a => a.t === 'card' && a.hi === mode.hi && a.to === i); }
+function doAction(a) {
+  if (!humanResolve) return; const r = humanResolve; humanResolve = null; mode = null; tip(''); closeModal(); r(a);
+}
+$('left').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const t = b.dataset.a;
+  if (t === 'harvest') { harvestPick(); }
+  else if (t === 'seed' || t === 'species') speciesModal();
+  else if (t === 'pass') { if (confirm('Epoche beenden? Du verzichtest auf deine übrigen Aktionen.')) doAction({ t: 'pass' }); }
+  else { const a = SW.actions(G, HUM).find(x => x.t === t); if (a) doAction(a); }
+});
+$('hand').addEventListener('click', e => {
+  const el = e.target.closest('.c'); if (!el || el.classList.contains('off') || G.turn !== HUM || busy) return; const hi = +el.dataset.hi, id = G.hands[HUM][hi], c = CARDS[id], L = SW.actions(G, HUM).filter(a => a.t === 'card' && a.hi === hi);
+  if (!L.length) return;
+  if (c.tg === 'own') return doAction(L[0]);
+  if (c.tg === 'none') return modal('<h2>☀️ Sonnenwind lenken</h2><p>Sonnenaktivität ändern. Aktuell: ' + G.sun + ' von 4. Hoch wärmt, bläst aber ungeschützte Atmosphäre fort.</p><div class="row"><button class="bt" id="sw1">Stärker (+1)</button><button class="bt alt" id="sw2">Schwächer (−1)</button><button class="bt alt" id="swx">Abbrechen</button></div>') || ($('sw1').onclick = () => doAction(L.find(a => a.dir === 1)), $('sw2').onclick = () => doAction(L.find(a => a.dir === -1)), $('swx').onclick = closeModal);
+  mode = { hi, id, need: 'planet' }; tip(c.n + ': Tippe auf einen Planeten als Ziel (oder erneut auf die Karte zum Abbrechen).'); renderAll();
+});
+$('tags').addEventListener('click', e => { const t = e.target.closest('.tag'); if (!t) return; const i = +t.dataset.i; if (mode && mode.need === 'planet') { const a = SW.actions(G, HUM).find(x => x.t === 'card' && x.hi === mode.hi && x.to === i); if (a) return doAction(a); tip('Dieser Planet ist kein gültiges Ziel.', 1600); } sel = i; renderAll(); });
+$('right').addEventListener('click', e => { const p = e.target.closest('[data-pl]'); if (p) { sel = +p.dataset.pl; renderAll(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { mode = null; tip(''); closeModal(); renderAll(); } });
+function harvestPick() {
+  const pool = G.pool, draw = [0, 1, 2].map(() => pool[Math.floor(Math.random() * pool.length)]); let chosen = [];
+  const paint = () => { modal('<h2>☀️ Sonnenernte</h2><p>Die Sonne schleudert drei Rohstoffe heraus. Wähle zwei davon, dazu gibt es 1 Energie.</p><div class="tkp">' + draw.map((k, i) => '<button data-k="' + i + '" class="' + (chosen.indexOf(i) >= 0 ? 'on' : '') + '" style="color:' + TOKC[k] + '">' + k + '<br><small style="font-size:.6rem;color:#9fb0c0">' + SW.TOK[k][0] + '</small></button>').join('') + '</div><div class="row"><button class="bt" id="hok"' + (chosen.length === 2 ? '' : ' disabled') + '>Ernten</button><button class="bt alt" id="hx">Abbrechen</button></div>'); document.querySelectorAll('.tkp button').forEach(b => b.onclick = () => { const i = +b.dataset.k, p = chosen.indexOf(i); if (p >= 0) chosen.splice(p, 1); else { if (chosen.length >= 2) chosen.shift(); chosen.push(i); } paint(); }); $('hx').onclick = closeModal; $('hok').onclick = () => doAction({ t: 'harvest', pick: chosen.map(i => draw[i]) }); };
+  paint();
+}
+function speciesModal() {
+  const P = G.planets[HUM], L = G.turn === HUM && !busy ? SW.actions(G, HUM) : [];
+  const rows = Object.keys(SPECIES).map(id => { const s = SPECIES[id], r = s.req, own = SW.has(P, id), unl = s.e <= G.epoch, ok = L.some(a => a.t === 'seed' && a.sp === id), chk = (lab, have, need) => '<span class="' + (have >= need ? 'ok' : 'no') + '">' + lab + ' ' + have + '/' + need + '</span>';
+    const rq = [r.w ? chk('💧', P.w, r.w) : '', r.a ? chk('🌫', P.a, r.a) : '', r.b ? chk('🌱', P.b, r.b) : '', r.t ? '<span class="' + (P.t >= r.t[0] && P.t <= r.t[1] ? 'ok' : 'no') + '">🌡 ' + P.t + ' (' + r.t[0] + '–' + r.t[1] + ')</span>' : '', r.moon ? '<span class="' + (P.moon ? 'ok' : 'no') + '">🌙 Mond</span>' : '', (s.needs || []).map(n => '<span class="' + (SW.has(P, n) ? 'ok' : 'no') + '">' + SPECIES[n].ic + ' ' + SPECIES[n].n + '</span>').join(' ')].filter(Boolean).join(' · ');
+    const cost = (s.cost.bio ? '🧬 ' + s.cost.bio : '') + (s.cost.E ? ' ⚡ ' + s.cost.E : '');
+    return '<div class="sp' + (unl && !own ? '' : ' dis') + '"><span class="ic">' + s.ic + '</span><span><b>' + s.n + '</b> · ' + s.pts + ' Pkt · ' + SW.GROUP_NAMES[s.g] + (own ? ' ✔ lebt auf deinem Planeten' : !unl ? ' · ab Epoche ' + s.e : '') + '<small>' + rq + ' · Kosten ' + cost + (s.prod.a ? ' · +1 Atmosphäre/Epoche' : '') + (s.prod.b ? ' · +1 Boden/Epoche' : '') + (s.tr.indexOf('fragil') >= 0 ? ' · zerbrechlich' : '') + (s.tr.indexOf('anaerob') >= 0 ? ' · anaerob' : '') + '</small></span>' + (ok ? '<button class="bt" data-sp="' + id + '">Säen</button>' : '') + '</div>'; }).join('');
+  modal('<h2>🦠 Lebensformen</h2><p>Grün: Anforderung erfüllt, rot: fehlt noch. Beim Epochenende müssen die Werte weiter passen (mit etwas Toleranz), sonst stirbt die Art aus.</p>' + rows + '<div class="row"><button class="bt alt" id="mx">Schließen</button></div>');
+  $('mx').onclick = closeModal; document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => doAction({ t: 'seed', sp: b.dataset.sp }));
+}
+$('rulesBtn').onclick = () => { $('setup').insertAdjacentHTML('beforeend', '<div id="rbox" class="panel" style="margin-top:10px;font-size:.9rem;line-height:1.5">' + RULES + '</div>'); $('rulesBtn').onclick = () => { const r = $('rbox'); r.hidden = !r.hidden; }; };
+
+// ---------- Spielablauf ----------
+function snap() { return JSON.parse(JSON.stringify(G.planets)); }
+function actionText(p, a) {
+  const P = G.planets[p], n = p === HUM ? 'Du' : P.who;
+  if (a.t === 'card') return n + ' spielst'.replace('spielst', p === HUM ? 'spielst' : 'spielt') + ' ' + CARDS[G.hands[p][a.hi]].n + (a.to >= 0 ? ' auf ' + G.planets[a.to].name : '');
+  return '';
+}
+async function visual(p, a) {
+  if (a.t !== 'card') return; const id = G.hands[p][a.hi];
+  if (id === 'eiskomet' || id === 'hagel') { tip((p === HUM ? 'Du' : G.planets[p].who) + ': ' + CARDS[id].n + ' → ' + G.planets[a.to].name, 1800); await flyComet(a.to, id === 'hagel' ? '🌠' : '☄️', id === 'hagel' ? '#ff6a3a' : '#9fd8ff'); }
+  else if (id === 'vulkan') { await flash(a.to, '#ff7a3d'); } else if (id === 'gewitter') { await flash(a.to, '#ffffff'); } else if (id === 'regen') { await flash(a.to, '#4aa8ff'); } else if (id === 'gletscher') { await flash(a.to, '#cfeeff'); } else if (id === 'magnetfeld') { await flash(a.to, '#7fd6ff'); } else if (id === 'mond') { await flash(a.to, '#cfd6e6'); }
+}
+async function perform(p, a) {
+  const e0 = G.epoch, s0 = snap(), ev0 = G.ev, logN = G.log.length;
+  if (a.t === 'card') await visual(p, a);
+  SW.apply(G, p, a); renderAll();
+  if (G.epoch !== e0 || G.over) await epochReport(e0, s0, ev0);
+}
+async function epochReport(e0, s0, ev0) {
+  const ev = EV[ev0], rows = G.planets.map((P, i) => { const o = s0[i], d = (k, lab) => P[k] !== o[k] ? '<span class="' + (P[k] > o[k] ? 'up' : 'dn') + '">' + lab + ' ' + (P[k] > o[k] ? '+' : '') + (P[k] - o[k]) + '</span>' : ''; const dead = P.dead.slice(o.dead.length).map(id => SPECIES[id].ic + ' ' + SPECIES[id].n); return '<div class="dl"><span style="color:' + PCOL[i] + '">● ' + (i === HUM ? 'Du' : P.who) + '</span><span>' + [d('t', '🌡'), d('w', '💧'), d('a', '🌫'), d('b', '🌱')].filter(Boolean).join(' ') + (dead.length ? ' <span class="dn">† ' + dead.join(', ') + '</span>' : '') + '</span></div>'; }).join('');
+  await new Promise(res => { modal('<h2>' + ev.ic + ' Epoche ' + e0 + ' endet: ' + ev.n + '</h2><p>' + ev.d + '</p><div>' + rows + '</div><div class="row"><button class="bt" id="eok">' + (G.over ? 'Zur Auswertung' : 'Weiter in die nächste Epoche') + '</button></div>'); $('eok').onclick = () => { closeModal(); res(); }; });
+}
+async function runLoop() {
+  while (G && !G.over) {
+    renderAll();
+    if (G.turn === HUM) {
+      busy = false; renderAll(); tip(G.left[HUM] > 0 ? 'Du bist dran. Aktionen: ' + G.left[HUM] : '');
+      const a = await new Promise(res => { humanResolve = res; });
+      tip(''); busy = true; await perform(HUM, a); busy = false;
+    } else {
+      busy = true; renderAll(); const p = G.turn; await sleep(900); const a = SWBot.choose(G, p, LEVELS[lvl]); const txt = (a.t === 'card' ? G.planets[p].who + ' spielt ' + CARDS[G.hands[p][a.hi]].n + (a.to >= 0 ? ' auf ' + G.planets[a.to].name : '') : a.t === 'seed' ? G.planets[p].who + ' bringt ' + SPECIES[a.sp].n + ' hervor' : a.t === 'pass' ? G.planets[p].who + ' passt' : G.planets[p].who + ': ' + ({ harvest: 'Sonnenernte', water: 'Wasser bilden', gas: 'Atmosphäre aufbauen', soil: 'Boden bilden', bio: 'Biomoleküle' }[a.t]));
+      tip(txt, 1600); await perform(p, a); busy = false;
+    }
+  }
+  finish();
+}
+function finish() {
+  const rank = G.planets.map((P, i) => ({ i, s: SW.score(G, i) })).sort((a, b) => b.s.total - a.s.total || b.s.species - a.s.species);
+  const rows = rank.map((r, k) => { const P = G.planets[r.i]; return '<div class="sp"><span class="ic">' + (k === 0 ? '🏆' : (k + 1) + '.') + '</span><span><b style="color:' + PCOL[r.i] + '">' + (r.i === HUM ? 'Du' : P.who) + '</b> · ' + P.name + '<small>' + (P.life.map(id => SPECIES[id].ic + ' ' + SPECIES[id].n).join(', ') || 'kein Leben') + '<br>Arten ' + r.s.sp + ' · Gruppen ' + r.s.groups + '×3 · Nahrungskette ' + r.s.troph + ' · Fossilien ' + Math.min(3, r.s.fossils) + '</small></span><b style="font-size:1.2rem">' + r.s.total + '</b></div>'; }).join('');
+  modal('<h2>' + (rank[0].i === HUM ? '🏆 Du hast die vielfältigste Lebenswelt!' : '🌍 ' + G.planets[rank[0].i].who + ' gewinnt') + '</h2><p>Nach sechs Epochen:</p>' + rows + '<div class="row"><button class="bt" id="again">Nochmal</button><a class="bt alt" href="../" style="text-decoration:none;display:inline-block">Zu den Spielen</a></div>');
+  $('again').onclick = () => { closeModal(); startGame(); };
+}
+async function startGame() {
+  const n = +$('nopp').value; lvl = +$('lvl').value; const nm = (window.SITE && SITE.name && SITE.name()) || 'Du';
+  document.body.classList.add('play');
+  if (!THREE_OK) { try { if (!window.THREE) await loadJs('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'); if (!THREE.OrbitControls) await loadJs('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'); THREE_OK = true; } catch (e) { document.body.classList.remove('play'); alert('3D konnte nicht geladen werden (Internet?).'); return; } }
+  const names = ['Lena', 'Tom', 'Mia'];
+  G = SW.newGame({ players: [{ name: nm, bot: false }].concat(names.slice(0, n).map(x => ({ name: x, bot: true }))), rnd: Math.random }); sel = HUM; mode = null; busy = false;
+  if (!S3) init3d(); else S3.resize(); buildPlanets(); renderAll(); runLoop();
+}
+$('go').onclick = startGame;
+if (window.SITE && SITE.guard) SITE.guard(() => !!G && !G.over);
+window.SWUI = { get G() { return G; }, startGame, act: a => doAction(a), pending: () => !!humanResolve };
+})();
+</script>
+</body>
+</html>
