@@ -8,7 +8,7 @@
   SW.EPOCHS = EPOCHS; SW.cfg = { actions: 5, water: 2, gas: 2, soil: 2, pick: 3, draw: 3, hand: 4, startTok: 2, startE: 1, bioN: 2, income: 2 };
   SW.EPOCH_NAMES = [['Urgestein', 'vor 4,5 Mrd. Jahren'], ['Urozean', 'vor 4,0 Mrd.'], ['Sauerstoff', 'vor 2,4 Mrd.'], ['Landgang', 'vor 450 Mio.'], ['Tierwelt', 'vor 250 Mio.'], ['Vielfalt', 'heute']];
   SW.TOK = { H: ['Wasserstoff', 'H'], C: ['Kohlenstoff', 'C'], O: ['Sauerstoff', 'O'], N: ['Stickstoff', 'N'] };
-  SW.ORBIT = [['Innere Bahn', 7, 'Sonnennähe: startet mit Atmosphäre 1, +1 Energie und +1 Rohstoff je Epoche, aber Wasser verdunstet früher'], ['Mittlere Bahn', 5, 'Ausgewogen: startet mit 1 Biomolekül'], ['Äußere Bahn', 4, 'Eisreich: startet mit 2 Wasser und +1 Rohstoff je Epoche']];      // Grundtemperatur je Bahn
+  SW.ORBIT = [['Innere Bahn', 5, 'Nah an der Sonne (nur Optik, alle Planeten starten gleich)'], ['Mittlere Bahn', 5, 'Mittlerer Abstand (nur Optik, alle Planeten starten gleich)'], ['Äußere Bahn', 5, 'Weit von der Sonne (nur Optik, alle Planeten starten gleich)']];      // Grundtemperatur je Bahn
   // Lebensformen: Gruppe, Rolle (p Erzeuger, k Verbraucher, z Zersetzer), ab Epoche, Anforderungen (Mindestwerte), Kosten, Punkte, Wirkung je Epoche, Merkmale
   var S = {
     urzelle: { n: 'Urzellen', ic: '🦠', g: 'mikro', r: 'p', e: 1, req: { w: 1 }, cost: { bio: 1 }, pts: 1, prod: {}, tr: ['anaerob'] },
@@ -59,7 +59,7 @@
     var rnd = opts.rnd, n = opts.players.length, G = { epoch: 1, phase: 'act', turn: 0, first: 0, sun: 2, moons: 0, log: [], over: false, pool: ['H', 'H', 'H', 'H', 'C', 'C', 'O', 'O', 'N'], planets: [], hands: [], deck: [], disc: [], evq: [], ev: null, passed: [], left: [], harvest: null, rndSeed: opts.seed || 0 };
     G.rnd = opts.rnd; var orbits = shuffle([0, 1, 2], rnd).concat(shuffle([0, 1, 2], rnd));      // jede Bahn gleich oft vergeben
     opts.players.forEach(function (pl, i) {
-      G.planets.push({ name: pl.planet || ['Terra', 'Pyra', 'Aqua', 'Verda', 'Nox'][i], who: pl.name, bot: !!pl.bot, orbit: orbits[i] % 3, w: orbits[i] % 3 === 2 ? 2 : 0, a: orbits[i] % 3 === 0 ? 1 : 0, t: SW.ORBIT[orbits[i] % 3][1], b: 0, shield: 0, moon: false, tok: { H: SW.cfg.startTok, C: SW.cfg.startTok, O: SW.cfg.startTok, N: SW.cfg.startTok > 1 ? 1 : 0 }, E: SW.cfg.startE, bio: orbits[i] % 3 === 1 ? 1 : 0, life: [], dead: [], pts: 0 });
+      G.planets.push({ name: pl.planet || ['Terra', 'Pyra', 'Aqua', 'Verda', 'Nox'][i], who: pl.name, bot: !!pl.bot, orbit: orbits[i] % 3, w: 1, a: 0, t: SW.ORBIT[orbits[i] % 3][1], b: 0, shield: 0, moon: false, tok: { H: SW.cfg.startTok, C: SW.cfg.startTok, O: SW.cfg.startTok, N: SW.cfg.startTok > 1 ? 1 : 0 }, E: SW.cfg.startE, bio: 0, life: [], dead: [], pts: 0 });
       G.hands.push([]); G.passed.push(false); G.left.push(SW.cfg.actions);
     });
     Object.keys(C).forEach(function (id) { for (var k = 0; k < C[id].cnt; k++) G.deck.push(id); }); shuffle(G.deck, rnd);
@@ -70,7 +70,7 @@
     for (var p = 0; p < n; p++) draw(G, p, SW.cfg.hand);
     G.first = Math.floor(rnd() * n); G.turn = G.first; income(G); return G;
   };
-  function income(G) { G.planets.forEach(function (P) { var k = SW.cfg.income + (P.orbit === 2 ? 1 : 0) + (P.orbit === 0 && G.epoch > 1 ? 1 : 0); for (var i = 0; i < k; i++) P.tok[G.pool[Math.floor(rndF(G) * G.pool.length)]]++; }); }
+  function income(G) { G.planets.forEach(function (P) { var k = SW.cfg.income; for (var i = 0; i < k; i++) P.tok[G.pool[Math.floor(rndF(G) * G.pool.length)]]++; }); }
   function draw(G, p, k) { for (var i = 0; i < k; i++) { if (!G.deck.length) { G.deck = shuffle(G.disc.splice(0), G.rnd); } if (G.deck.length) G.hands[p].push(G.deck.pop()); } }
   var log = function (G, s) { G.log.unshift(s); if (G.log.length > 40) G.log.length = 40; };
   SW.has = function (P, id) { return P.life.indexOf(id) >= 0; };
@@ -165,7 +165,7 @@
       P.life.forEach(function (id) { var pr = S[id].prod; if (pr.a) P.a = cl(P.a + pr.a); if (pr.b) P.b = cl(P.b + pr.b); });
       // Überleben: Anforderungen müssen (mit Toleranz 1) weiter erfüllt sein, Nahrung muss vorhanden sein
       for (var k = 0; k < 2; k++) P.life.slice().forEach(function (id) { if (!SW.reqOk(P, id, 1)) kill(G, P, id, 'Lebensraum verloren'); });
-      P.E += P.orbit === 0 ? 2 : 1;      // jede Epoche Energie von der Sonne, innen mehr
+      P.E += 1;      // jede Epoche Energie von der Sonne, innen mehr
     });
     if (G.epoch >= EPOCHS) { G.over = true; G.phase = 'over'; return; }
     G.epoch++; G.ev = G.evq[G.epoch - 1]; G.sun = cl(G.sun + (rndF(G) < .3 ? 1 : rndF(G) < .3 ? -1 : 0), 1, 3);
